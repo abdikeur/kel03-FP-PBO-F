@@ -1,4 +1,4 @@
-# TULIS_DI_SINI: nama aplikasi
+# Fractional Calculation
 
 > Baca `SOAL.md` dulu. Proposal dan Laporan Akhir dikumpulkan di Classroom (bukan di repo). Ganti semua `TULIS_DI_SINI` di berkas ini dan berkas catatan lain. Berkas yang masih memuat
 > `TULIS_DI_SINI` dianggap belum diisi.
@@ -17,14 +17,14 @@
 
 ## Ide dan pembeda
 
-- Ide dalam satu kalimat: TULIS_DI_SINI
+- Ide dalam satu kalimat: Visualisasi batang untuk menggambarkan penjumlahan dan pengurangan pecahan serta penyederhanaan pecahan
 - Apa yang membuatnya berbeda dari aplikasi serupa lain: TULIS_DI_SINI
 
 ## Untuk guru
 
-- Mata pelajaran dan jenjang: TULIS_DI_SINI
-- Tujuan belajar: TULIS_DI_SINI
-- Cakupan materi (dan sumber rujukannya): TULIS_DI_SINI
+- Mata pelajaran dan jenjang: Matematika Kelas 5
+- Tujuan belajar: Membantu anak kelas 4-6 SD belajar cara menjumlah, mengurangi, dan menyederhanakan pecahan menjadi lebih kecil dengan visualisasi berbentuk batang untuk mempermudah pemahaman
+- Cakupan materi (dan sumber rujukannya): Penjumlahan, pengurangan, dan penyederhanaan pecahan
 - Cara menjalankan dan memakai: TULIS_DI_SINI
 
 ## Rancangan
