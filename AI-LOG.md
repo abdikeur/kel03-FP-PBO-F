@@ -10,3 +10,4 @@ TULIS_DI_SINI
 ## Anggota 2 (akun GitHub: M4RUT1)
 
 ## Anggota 3 (akun GitHub: abdikeur)
+- Menggunakan AI untuk membantu mengisi logika dari BatangPecahan.cs dan strukturnya
