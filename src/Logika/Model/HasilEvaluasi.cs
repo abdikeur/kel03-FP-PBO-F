@@ -6,7 +6,7 @@ namespace PecahanApp.Logika.Model
         public string PesanUmpanBalik { get; private set; }
         public BatangPecahan? JawabanBenar { get; private set; }
 
-        public HasilEvaluasi(bool benar, string pesanUmpanBalik, BatangPecahan jawabanBenar)
+        public HasilEvaluasi(bool benar, string pesanUmpanBalik, BatangPecahan? jawabanBenar)
         {
             Benar = benar;
             PesanUmpanBalik = pesanUmpanBalik;

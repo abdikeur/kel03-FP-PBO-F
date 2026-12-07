@@ -8,12 +8,25 @@ public class FormCaraBermain : Form
     public FormCaraBermain()
     {
         Text = "Cara Bermain - Fractional Calculation";
-        ClientSize = new Size(760, 520);
+        ClientSize = new Size(820, 560);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         BackColor = Color.FromArgb(255, 247, 232);
+
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 3,
+            Padding = new Padding(24, 18, 24, 18),
+            BackColor = Color.Transparent
+        };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
 
         var lblJudul = new Label
         {
@@ -21,7 +34,8 @@ public class FormCaraBermain : Form
             Font = new Font("Segoe UI", 18, FontStyle.Bold),
             ForeColor = Color.FromArgb(196, 77, 35),
             AutoSize = true,
-            Location = new Point(28, 22)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 12)
         };
 
         var txtPanduan = new TextBox
@@ -32,17 +46,18 @@ public class FormCaraBermain : Form
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = Color.White,
             Font = new Font("Segoe UI", 14),
-            Location = new Point(28, 72),
-            Size = new Size(704, 360),
+            Dock = DockStyle.Fill,
             Text =
-                "1. Pilih Level dan Mode Penilaian di Menu Utama:\r\n" +
-                "   - Level 1: Penyederhanaan pecahan (1 batang).\r\n" +
+                "1. Pilih Mode Penilaian di Menu Utama:\r\n" +
+                "   - Mode Mudah (Bebas): Bebas bereksperimen tanpa pengurangan poin.\r\n" +
+                "   - Mode Sulit (Langkah Minimal): Langkah melebihi target mengurangi poin (-2 per langkah).\r\n\r\n" +
+                "2. Pilih Level Latihan:\r\n" +
+                "   - Level 1: Penyederhanaan pecahan.\r\n" +
                 "   - Level 2: Penjumlahan pecahan berbeda penyebut.\r\n" +
                 "   - Level 3: Pengurangan pecahan berbeda penyebut.\r\n\r\n" +
-                "2. Gunakan tombol IRIS (x2, x3, x4) untuk memotong setiap kotak menjadi bagian lebih kecil tanpa mengubah panjang warna.\r\n\r\n" +
-                "3. Gunakan tombol GABUNG (:2, :3, :5) untuk menyatukan kotak agar pecahan menjadi lebih sederhana.\r\n\r\n" +
-                "4. Untuk penjumlahan dan pengurangan, samakan dulu jumlah potongan (penyebut) Batang A dan Batang B sebelum menekan tombol Cek Jawaban.\r\n\r\n" +
-                "5. Jika langkah belum tepat, baca penjelasan di kotak bawah untuk mengetahui alasannya lalu coba lagi!"
+                "3. Gunakan tombol IRIS (x2, x3, x4, x5) untuk memotong kotak tanpa mengubah panjang warna.\r\n\r\n" +
+                "4. Gunakan tombol GABUNG (:2, :3, :4, :5) untuk menyatukan kotak agar pecahan lebih sederhana.\r\n\r\n" +
+                "5. Pada Level 2 dan 3, samakan dulu penyebut Batang A dan Batang B sebelum menekan tombol aksi."
         };
 
         var btnTutup = new Button
@@ -52,15 +67,17 @@ public class FormCaraBermain : Form
             BackColor = Color.FromArgb(230, 88, 46),
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
-            Size = new Size(160, 48),
-            Location = new Point(572, 450),
+            Size = new Size(180, 46),
+            Anchor = AnchorStyles.Right | AnchorStyles.Bottom,
             DialogResult = DialogResult.OK
         };
         btnTutup.FlatAppearance.BorderSize = 0;
 
-        Controls.Add(lblJudul);
-        Controls.Add(txtPanduan);
-        Controls.Add(btnTutup);
+        root.Controls.Add(lblJudul, 0, 0);
+        root.Controls.Add(txtPanduan, 0, 1);
+        root.Controls.Add(btnTutup, 0, 2);
+
+        Controls.Add(root);
         AcceptButton = btnTutup;
     }
 }

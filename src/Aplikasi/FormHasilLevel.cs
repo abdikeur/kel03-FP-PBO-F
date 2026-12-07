@@ -7,25 +7,39 @@ public class FormHasilLevel : Form
 {
     public bool InginMengulang { get; private set; }
 
-    public FormHasilLevel(int level, int skor, int skorMaksimal, int bintang, string ringkasan)
+    public FormHasilLevel(int level, string namaMode, int skor, int skorMaksimal, int bintang, string ringkasan)
     {
-        Text = $"Hasil Level {level}";
-        ClientSize = new Size(560, 420);
+        Text = $"Hasil Level {level} ({namaMode})";
+        ClientSize = new Size(640, 440);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         BackColor = Color.FromArgb(255, 243, 214);
 
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 5,
+            Padding = new Padding(28, 22, 28, 24),
+            BackColor = Color.Transparent
+        };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+
         var lblJudul = new Label
         {
-            Text = $"Level {level} Selesai!",
-            Font = new Font("Segoe UI", 22, FontStyle.Bold),
+            Text = $"Level {level} Selesai! ({namaMode})",
+            Font = new Font("Segoe UI", 20, FontStyle.Bold),
             ForeColor = Color.FromArgb(196, 77, 35),
-            AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(20, 24),
-            Size = new Size(520, 46)
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter
         };
 
         string teksBintang = new string('★', bintang) + new string('☆', 3 - bintang);
@@ -34,10 +48,10 @@ public class FormHasilLevel : Form
             Text = teksBintang,
             Font = new Font("Segoe UI", 36, FontStyle.Bold),
             ForeColor = Color.FromArgb(235, 165, 20),
-            AutoSize = false,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(20, 80),
-            Size = new Size(520, 72)
+            Margin = new Padding(0, 6, 0, 6)
         };
 
         var lblSkor = new Label
@@ -45,10 +59,10 @@ public class FormHasilLevel : Form
             Text = $"Skor Akhir: {skor} / {skorMaksimal}",
             Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = Color.FromArgb(50, 50, 50),
-            AutoSize = false,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(20, 164),
-            Size = new Size(520, 36)
+            Margin = new Padding(0, 0, 0, 10)
         };
 
         var lblRingkasan = new Label
@@ -56,11 +70,19 @@ public class FormHasilLevel : Form
             Text = ringkasan,
             Font = new Font("Segoe UI", 14),
             ForeColor = Color.FromArgb(65, 65, 65),
-            AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(36, 212),
-            Size = new Size(488, 92)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter
         };
+
+        var barTombol = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent
+        };
+        barTombol.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        barTombol.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
         var btnUlang = new Button
         {
@@ -68,8 +90,8 @@ public class FormHasilLevel : Form
             Font = new Font("Segoe UI", 14, FontStyle.Bold),
             BackColor = Color.White,
             ForeColor = Color.FromArgb(196, 77, 35),
-            Size = new Size(190, 50),
-            Location = new Point(70, 330)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 4, 10, 0)
         };
         btnUlang.Click += (_, _) =>
         {
@@ -85,8 +107,8 @@ public class FormHasilLevel : Form
             BackColor = Color.FromArgb(230, 88, 46),
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
-            Size = new Size(210, 50),
-            Location = new Point(280, 330)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(10, 4, 0, 0)
         };
         btnMenu.FlatAppearance.BorderSize = 0;
         btnMenu.Click += (_, _) =>
@@ -96,11 +118,15 @@ public class FormHasilLevel : Form
             Close();
         };
 
-        Controls.Add(lblJudul);
-        Controls.Add(lblBintang);
-        Controls.Add(lblSkor);
-        Controls.Add(lblRingkasan);
-        Controls.Add(btnUlang);
-        Controls.Add(btnMenu);
+        barTombol.Controls.Add(btnUlang, 0, 0);
+        barTombol.Controls.Add(btnMenu, 1, 0);
+
+        root.Controls.Add(lblJudul, 0, 0);
+        root.Controls.Add(lblBintang, 0, 1);
+        root.Controls.Add(lblSkor, 0, 2);
+        root.Controls.Add(lblRingkasan, 0, 3);
+        root.Controls.Add(barTombol, 0, 4);
+
+        Controls.Add(root);
     }
 }

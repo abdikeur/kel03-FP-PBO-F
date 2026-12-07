@@ -2,37 +2,61 @@ using System.Drawing;
 using System.Windows.Forms;
 using Aplikasi.Services;
 using Logika;
-using Logika.layanan;
 using Logika.Layanan;
 
 namespace Aplikasi;
 
 public class FormMenu : Form
 {
+    private const string NamaFolderApp = "FractionalCalculation";
+
     private readonly IPenyimpanan _penyimpanan;
+    private readonly ISumberSoal _sumberSoal;
+    private readonly IReadOnlyList<LevelBelajar> _daftarLevel;
     private readonly ComboBox _cmbMode;
-    private readonly Label[] _lblProgresLevel = new Label[3];
+    private readonly Label _lblInfoMode;
+    private readonly Label[] _lblProgresLevel;
 
     public FormMenu()
     {
-        _penyimpanan = new PenyimpananBerkas("FractionalCalculation");
+        _penyimpanan = new PenyimpananBerkas(NamaFolderApp);
+        _sumberSoal = new SumberSoalBawaan();
+        _daftarLevel = _sumberSoal.Muat();
+        _lblProgresLevel = new Label[_daftarLevel.Count];
 
         Text = "Fractional Calculation";
-        ClientSize = new Size(920, 620);
+        ClientSize = new Size(980, 670);
+        MinimumSize = new Size(920, 640);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         BackColor = Color.FromArgb(255, 241, 212);
 
+        var layoutUtama = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 6,
+            Padding = new Padding(44, 20, 44, 20),
+            BackColor = Color.Transparent
+        };
+        layoutUtama.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layoutUtama.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
         var lblJudul = new Label
         {
             Text = "Fractional Calculation",
-            Font = new Font("Segoe UI", 28, FontStyle.Bold),
+            Font = new Font("Segoe UI", 26, FontStyle.Bold),
             ForeColor = Color.FromArgb(196, 77, 35),
-            AutoSize = false,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(20, 26),
-            Size = new Size(880, 56)
+            Margin = new Padding(0, 0, 0, 4)
         };
 
         var lblSubjudul = new Label
@@ -40,68 +64,107 @@ public class FormMenu : Form
             Text = "Belajar menyederhanakan, menjumlahkan, dan mengurangkan pecahan secara visual",
             Font = new Font("Segoe UI", 14),
             ForeColor = Color.FromArgb(70, 70, 70),
-            AutoSize = false,
+            AutoSize = true,
+            MaximumSize = new Size(880, 0),
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(20, 86),
-            Size = new Size(880, 34)
+            Margin = new Padding(0, 0, 0, 14)
         };
 
-        // Mode penilaian (Strategy: PenilaiBebas vs PenilaiLangkahMinimal)
+        var panelMode = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            WrapContents = false,
+            Anchor = AnchorStyles.None,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 4, 0, 4)
+        };
+
         var lblMode = new Label
         {
             Text = "Mode Penilaian:",
             Font = new Font("Segoe UI", 14, FontStyle.Bold),
             AutoSize = true,
-            Location = new Point(220, 140)
+            Margin = new Padding(0, 8, 12, 0)
         };
 
         _cmbMode = new ComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Font = new Font("Segoe UI", 14),
-            Location = new Point(390, 136),
-            Size = new Size(310, 36)
+            Width = 420,
+            Margin = new Padding(0, 2, 0, 0)
         };
-        _cmbMode.Items.Add("Mode Bebas (Latihan Santai)");
-        _cmbMode.Items.Add("Mode Tantangan (Langkah Minimal)");
+        _cmbMode.Items.Add("Mode Mudah (Bebas)");
+        _cmbMode.Items.Add("Mode Sulit (Langkah Minimal)");
         _cmbMode.SelectedIndex = 0;
+        _cmbMode.SelectedIndexChanged += (_, _) => PerbaruiTampilanMode();
 
-        // 3 Kartu Level
-        string[] judulLevel =
+        panelMode.Controls.Add(lblMode);
+        panelMode.Controls.Add(_cmbMode);
+
+        _lblInfoMode = new Label
         {
-            "Level 1: Penyederhanaan Pecahan",
-            "Level 2: Penjumlahan Beda Penyebut",
-            "Level 3: Pengurangan Beda Penyebut"
+            Font = new Font("Segoe UI", 12, FontStyle.Italic),
+            ForeColor = Color.FromArgb(115, 75, 40),
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(0, 0, 0, 14)
         };
 
-        for (int i = 0; i < 3; i++)
+        var panelLevel = new TableLayoutPanel
         {
-            int nomorLevel = i + 1;
-            int y = 200 + (i * 106);
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = _daftarLevel.Count,
+            BackColor = Color.Transparent
+        };
+        panelLevel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        float persenBaris = 100f / Math.Max(1, _daftarLevel.Count);
+        for (int i = 0; i < _daftarLevel.Count; i++)
+            panelLevel.RowStyles.Add(new RowStyle(SizeType.Percent, persenBaris));
 
-            var kartu = new Panel
+        for (int i = 0; i < _daftarLevel.Count; i++)
+        {
+            LevelBelajar level = _daftarLevel[i];
+            int nomorLevel = level.Nomor;
+
+            var kartu = new TableLayoutPanel
             {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 2,
                 BackColor = Color.White,
-                BorderStyle = BorderStyle.FixedSingle,
-                Location = new Point(90, y),
-                Size = new Size(740, 88)
+                CellBorderStyle = TableLayoutPanelCellBorderStyle.None,
+                Padding = new Padding(18, 10, 18, 10),
+                Margin = new Padding(0, 6, 0, 6)
             };
+            kartu.Paint += (_, e) =>
+            {
+                using var pena = new Pen(Color.FromArgb(160, 160, 160), 1);
+                e.Graphics.DrawRectangle(pena, 0, 0, kartu.Width - 1, kartu.Height - 1);
+            };
+            kartu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            kartu.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180));
+            kartu.RowStyles.Add(new RowStyle(SizeType.Percent, 52));
+            kartu.RowStyles.Add(new RowStyle(SizeType.Percent, 48));
 
             var lblNama = new Label
             {
-                Text = judulLevel[i],
+                Text = $"Level {level.Nomor}: {level.Nama} ({level.JumlahSoal} Soal)",
                 Font = new Font("Segoe UI", 15, FontStyle.Bold),
                 ForeColor = Color.FromArgb(45, 45, 45),
-                AutoSize = true,
-                Location = new Point(18, 12)
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.BottomLeft
             };
 
             var lblProgres = new Label
             {
                 Font = new Font("Segoe UI", 14),
                 ForeColor = Color.FromArgb(100, 100, 100),
-                AutoSize = true,
-                Location = new Point(18, 46)
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.TopLeft
             };
             _lblProgresLevel[i] = lblProgres;
 
@@ -112,16 +175,18 @@ public class FormMenu : Form
                 BackColor = Color.FromArgb(230, 88, 46),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Size = new Size(150, 48),
-                Location = new Point(568, 19)
+                Size = new Size(156, 50),
+                Anchor = AnchorStyles.None
             };
             btnMulai.FlatAppearance.BorderSize = 0;
             btnMulai.Click += (_, _) => BukaLevel(nomorLevel);
 
-            kartu.Controls.Add(lblNama);
-            kartu.Controls.Add(lblProgres);
-            kartu.Controls.Add(btnMulai);
-            Controls.Add(kartu);
+            kartu.Controls.Add(lblNama, 0, 0);
+            kartu.Controls.Add(lblProgres, 0, 1);
+            kartu.Controls.Add(btnMulai, 1, 0);
+            kartu.SetRowSpan(btnMulai, 2);
+
+            panelLevel.Controls.Add(kartu, 0, i);
         }
 
         var btnCaraBermain = new Button
@@ -130,8 +195,9 @@ public class FormMenu : Form
             Font = new Font("Segoe UI", 14, FontStyle.Bold),
             BackColor = Color.White,
             ForeColor = Color.FromArgb(196, 77, 35),
-            Size = new Size(220, 50),
-            Location = new Point(350, 536)
+            Size = new Size(240, 50),
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(0, 12, 0, 0)
         };
         btnCaraBermain.Click += (_, _) =>
         {
@@ -139,24 +205,43 @@ public class FormMenu : Form
             formPanduan.ShowDialog(this);
         };
 
-        Controls.Add(lblJudul);
-        Controls.Add(lblSubjudul);
-        Controls.Add(lblMode);
-        Controls.Add(_cmbMode);
-        Controls.Add(btnCaraBermain);
+        layoutUtama.Controls.Add(lblJudul, 0, 0);
+        layoutUtama.Controls.Add(lblSubjudul, 0, 1);
+        layoutUtama.Controls.Add(panelMode, 0, 2);
+        layoutUtama.Controls.Add(_lblInfoMode, 0, 3);
+        layoutUtama.Controls.Add(panelLevel, 0, 4);
+        layoutUtama.Controls.Add(btnCaraBermain, 0, 5);
+
+        Controls.Add(layoutUtama);
+
+        PerbaruiTampilanMode();
+    }
+
+    private bool ModeSulitAktif => _cmbMode.SelectedIndex == 1;
+    private string KunciModeAktif => ModeSulitAktif ? "sulit" : "mudah";
+
+    private void PerbaruiTampilanMode()
+    {
+        _lblInfoMode.Text = ModeSulitAktif
+            ? "Mode Sulit: Langkah melebihi target mengurangi poin (-2 per langkah kelebihan)."
+            : "Mode Mudah: Bebas mencoba langkah iris/gabung tanpa pengurangan poin.";
 
         MuatProgresTersimpan();
     }
 
     private void BukaLevel(int level)
     {
-        IPenilaiLangkah penilai = _cmbMode.SelectedIndex == 0
-            ? new PenilaiBebas()
-            : new PenilaiLangkahMinimal();
+        bool modeSulit = ModeSulitAktif;
+        IPenilaiLangkah penilai = modeSulit
+            ? new PenilaiLangkahMinimal()
+            : new PenilaiBebas();
+        IPenyimpanan simpanMode = new PenyimpananBerprefiks(_penyimpanan, KunciModeAktif);
 
         Hide();
-        using (var formBelajar = new FormBelajar(level, penilai, _penyimpanan))
+        using (PerekamRiwayatLatihan? perekam = BuatPerekamRiwayat())
         {
+            var sesi = new ManajerSesi(_sumberSoal, penilai, simpanMode, perekam);
+            using var formBelajar = new FormBelajar(sesi, level, modeSulit);
             formBelajar.ShowDialog(this);
         }
         MuatProgresTersimpan();
@@ -165,14 +250,32 @@ public class FormMenu : Form
 
     private void MuatProgresTersimpan()
     {
-        for (int i = 0; i < 3; i++)
+        IPenyimpanan simpanMode = new PenyimpananBerprefiks(_penyimpanan, KunciModeAktif);
+        for (int i = 0; i < _daftarLevel.Count; i++)
         {
-            int level = i + 1;
-            int skor = int.TryParse(_penyimpanan.Muat($"level_{level}_skor"), out int s) ? s : 0;
-            int bintang = int.TryParse(_penyimpanan.Muat($"level_{level}_bintang"), out int b) ? b : 0;
+            LevelBelajar level = _daftarLevel[i];
+            int skor = int.TryParse(simpanMode.Muat($"level_{level.Nomor}_skor"), out int s) ? s : 0;
+            int bintang = int.TryParse(simpanMode.Muat($"level_{level.Nomor}_bintang"), out int b) ? b : 0;
             string teksBintang = new string('★', bintang) + new string('☆', 3 - bintang);
 
-            _lblProgresLevel[i].Text = $"Progres: {teksBintang}   |   Skor Terbaik: {skor}";
+            _lblProgresLevel[i].Text = $"Progres: {teksBintang}   |   Skor Terbaik: {skor}/{level.SkorMaksimal}";
+        }
+    }
+
+    private static PerekamRiwayatLatihan? BuatPerekamRiwayat()
+    {
+        try
+        {
+            string folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                NamaFolderApp);
+            Directory.CreateDirectory(folder);
+            var penulis = new StreamWriter(Path.Combine(folder, "riwayat.log"), append: true);
+            return new PerekamRiwayatLatihan(penulis);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 }
