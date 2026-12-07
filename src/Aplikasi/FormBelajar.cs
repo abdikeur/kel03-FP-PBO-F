@@ -1,75 +1,84 @@
 using System.Drawing;
 using System.Windows.Forms;
-using Logika;
-using Logika.layanan;
-using PecahanApp.Logika.Model;
+using Logika.Layanan;
 
 namespace Aplikasi;
 
 public class FormBelajar : Form
 {
-    private sealed record SoalSementara(
-        string Petunjuk,
-        int PembilangA,
-        int PenyebutA,
-        int PembilangB,
-        int PenyebutB,
-        int LangkahMinimal);
-
+    private readonly ManajerSesi _sesi;
     private readonly int _level;
-    private readonly IPenilaiLangkah _penilai;
-    private readonly IPenyimpanan _penyimpanan;
-    private readonly List<SoalSementara> _daftarSoal;
-
-    private int _indeksSoal;
-    private int _skor;
-    private int _langkahSoalIni;
-    private bool _soalSudahBenar;
-
-    private BatangPecahan _batangA = new(1, 2);
-    private BatangPecahan? _batangB;
+    private readonly bool _modeSulit;
 
     private readonly Label _lblHeader;
     private readonly Label _lblSkor;
     private readonly Label _lblPetunjuk;
+    private readonly Label _lblBadgeMode;
     private readonly PanelBatangPecahan _panelA;
     private readonly PanelBatangPecahan _panelB;
     private readonly PanelBatangPecahan _panelHasil;
     private readonly Label _lblOperator;
-    private readonly Panel _panelKontrolB;
     private readonly Button _btnAksiUtama;
     private readonly Button _btnLanjut;
     private readonly Label _lblUmpanBalik;
 
-    public FormBelajar(int level, IPenilaiLangkah penilai, IPenyimpanan penyimpanan)
+    public FormBelajar(ManajerSesi sesi, int level, bool modeSulit)
     {
+        ArgumentNullException.ThrowIfNull(sesi);
+        _sesi = sesi;
         _level = level;
-        _penilai = penilai;
-        _penyimpanan = penyimpanan;
-        _daftarSoal = BuatDaftarSoalSementara(level);
+        _modeSulit = modeSulit;
 
-        Text = $"Fractional Calculation - Level {level}";
-        ClientSize = new Size(1180, 690);
+        string namaMode = _modeSulit ? "Mode Sulit" : "Mode Mudah";
+        Text = $"Fractional Calculation - Level {level} ({namaMode})";
+        ClientSize = new Size(1240, 700);
+        MinimumSize = new Size(1120, 660);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         BackColor = Color.FromArgb(255, 248, 235);
 
-        // Baris atas (Header, Skor, Kembali)
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Padding = new Padding(20, 12, 20, 14),
+            BackColor = Color.Transparent
+        };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112));
+
+        // 1. Baris Header
+        var barAtas = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1,
+            BackColor = Color.Transparent
+        };
+        barAtas.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
+        barAtas.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        barAtas.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 185));
+
         _lblHeader = new Label
         {
             Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = Color.FromArgb(196, 77, 35),
-            AutoSize = true,
-            Location = new Point(24, 18)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
         _lblSkor = new Label
         {
-            Font = new Font("Segoe UI", 15, FontStyle.Bold),
+            Font = new Font("Segoe UI", 14, FontStyle.Bold),
             ForeColor = Color.FromArgb(50, 50, 50),
-            AutoSize = true,
-            Location = new Point(780, 20)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleRight,
+            Padding = new Padding(0, 0, 12, 0)
         };
 
         var btnKembali = new Button
@@ -77,39 +86,90 @@ public class FormBelajar : Form
             Text = "Menu Utama",
             Font = new Font("Segoe UI", 14),
             BackColor = Color.White,
-            Size = new Size(150, 42),
-            Location = new Point(1006, 14)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(4, 3, 0, 3)
         };
         btnKembali.Click += (_, _) => Close();
 
-        // Petunjuk soal
+        barAtas.Controls.Add(_lblHeader, 0, 0);
+        barAtas.Controls.Add(_lblSkor, 1, 0);
+        barAtas.Controls.Add(btnKembali, 2, 0);
+
+        // 2. Baris Petunjuk & Badge Mode
+        var barPetunjuk = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent
+        };
+        barPetunjuk.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72));
+        barPetunjuk.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
+
         _lblPetunjuk = new Label
         {
-            Font = new Font("Segoe UI", 15, FontStyle.Bold),
+            Font = new Font("Segoe UI", 14, FontStyle.Bold),
             ForeColor = Color.FromArgb(40, 40, 40),
-            AutoSize = false,
-            Location = new Point(24, 62),
-            Size = new Size(1132, 36)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
-        // Area visual batang (kiri)
+        _lblBadgeMode = new Label
+        {
+            Text = _modeSulit ? "Mode Sulit (Langkah Minimal)" : "Mode Mudah (Bebas)",
+            Font = new Font("Segoe UI", 13, FontStyle.Bold),
+            ForeColor = _modeSulit ? Color.FromArgb(155, 28, 28) : Color.FromArgb(21, 87, 36),
+            BackColor = _modeSulit ? Color.FromArgb(253, 232, 232) : Color.FromArgb(223, 246, 226),
+            BorderStyle = BorderStyle.FixedSingle,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(8, 4, 0, 4)
+        };
+
+        barPetunjuk.Controls.Add(_lblPetunjuk, 0, 0);
+        barPetunjuk.Controls.Add(_lblBadgeMode, 1, 0);
+
+        // 3. Area Tengah (Kiri: Batang visual | Kanan: Kontrol & tombol aksi)
+        var areaTengah = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 6, 0, 8),
+            BackColor = Color.Transparent
+        };
+        areaTengah.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
+        areaTengah.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
+
+        var kolomKiri = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Margin = new Padding(0, 0, 14, 0),
+            BackColor = Color.Transparent
+        };
+        kolomKiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        kolomKiri.RowStyles.Add(new RowStyle(SizeType.Percent, _level > 1 ? 31 : 48));
+        kolomKiri.RowStyles.Add(new RowStyle(SizeType.Absolute, _level > 1 ? 34 : 0));
+        kolomKiri.RowStyles.Add(new RowStyle(SizeType.Percent, _level > 1 ? 31 : 0));
+        kolomKiri.RowStyles.Add(new RowStyle(SizeType.Percent, _level > 1 ? 38 : 52));
+
         _panelA = new PanelBatangPecahan
         {
             Judul = "Batang A",
             WarnaArsir = Color.FromArgb(66, 133, 244),
-            Location = new Point(24, 108),
-            Size = new Size(710, 120)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 6)
         };
 
         _lblOperator = new Label
         {
             Text = _level == 2 ? "+" : "-",
-            Font = new Font("Segoe UI", 22, FontStyle.Bold),
+            Font = new Font("Segoe UI", 20, FontStyle.Bold),
             ForeColor = Color.FromArgb(196, 77, 35),
-            AutoSize = false,
+            Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            Location = new Point(24, 230),
-            Size = new Size(710, 34),
             Visible = _level > 1
         };
 
@@ -117,8 +177,8 @@ public class FormBelajar : Form
         {
             Judul = "Batang B",
             WarnaArsir = Color.FromArgb(242, 153, 74),
-            Location = new Point(24, 268),
-            Size = new Size(710, 120),
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 4, 0, 10),
             Visible = _level > 1
         };
 
@@ -126,37 +186,70 @@ public class FormBelajar : Form
         {
             Judul = "Batang Hasil",
             WarnaArsir = Color.FromArgb(46, 160, 67),
-            Location = new Point(24, _level > 1 ? 404 : 254),
-            Size = new Size(710, 120)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 6, 0, 0)
         };
 
-        // Panel tombol manipulasi (kanan)
-        var panelKontrolA = BuatPanelKontrol("Atur Batang A", new Point(756, 108), true);
-        _panelKontrolB = BuatPanelKontrol("Atur Batang B", new Point(756, 268), false);
-        _panelKontrolB.Visible = _level > 1;
+        kolomKiri.Controls.Add(_panelA, 0, 0);
+        kolomKiri.Controls.Add(_lblOperator, 0, 1);
+        kolomKiri.Controls.Add(_panelB, 0, 2);
+        kolomKiri.Controls.Add(_panelHasil, 0, 3);
+
+        var kolomKanan = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            BackColor = Color.Transparent
+        };
+        kolomKanan.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        kolomKanan.RowStyles.Add(new RowStyle(SizeType.Absolute, 160));
+        kolomKanan.RowStyles.Add(new RowStyle(SizeType.Absolute, _level > 1 ? 160 : 0));
+        kolomKanan.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        kolomKanan.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
+
+        var panelKontrolA = BuatPanelKontrol("Atur Batang A", PilihanBatang.A);
+        var panelKontrolB = BuatPanelKontrol("Atur Batang B", PilihanBatang.B);
+        panelKontrolB.Visible = _level > 1;
+
+        var panelAksi = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 2,
+            BackColor = Color.Transparent
+        };
+        panelAksi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+        panelAksi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        panelAksi.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        panelAksi.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
         _btnAksiUtama = new Button
         {
-            Text = _level == 1 ? "Cek Penyederhanaan" : (_level == 2 ? "Gabungkan (+)" : "Kurangkan (-)"),
+            Text = _level == 1 ? "Cek Jawaban" : (_level == 2 ? "Gabungkan (+)" : "Kurangkan (-)"),
             Font = new Font("Segoe UI", 14, FontStyle.Bold),
             BackColor = Color.FromArgb(230, 88, 46),
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
-            Location = new Point(756, 434),
-            Size = new Size(250, 52)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 8, 6)
         };
         _btnAksiUtama.FlatAppearance.BorderSize = 0;
-        _btnAksiUtama.Click += (_, _) => EvaluasiJawaban();
+        _btnAksiUtama.Click += (_, _) => JawabSoalAktif();
 
         var btnReset = new Button
         {
             Text = "Reset Soal",
             Font = new Font("Segoe UI", 14),
             BackColor = Color.White,
-            Location = new Point(1018, 434),
-            Size = new Size(138, 52)
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 6)
         };
-        btnReset.Click += (_, _) => MuatSoalSekarang(resetLangkah: false);
+        btnReset.Click += (_, _) =>
+        {
+            _sesi.ResetSoal();
+            SinkronkanBatang();
+        };
 
         _btnLanjut = new Button
         {
@@ -165,14 +258,32 @@ public class FormBelajar : Form
             BackColor = Color.FromArgb(46, 160, 67),
             ForeColor = Color.White,
             FlatStyle = FlatStyle.Flat,
-            Location = new Point(756, 496),
-            Size = new Size(400, 48),
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 2, 0, 0),
             Enabled = false
         };
         _btnLanjut.FlatAppearance.BorderSize = 0;
-        _btnLanjut.Click += (_, _) => LanjutKeSoalBerikutnya();
+        _btnLanjut.Click += (_, _) =>
+        {
+            bool apakahTerakhir = _sesi.SoalTerakhir;
+            _sesi.SoalBerikutnya();
+            if (!apakahTerakhir)
+                SinkronkanTampilanSoal();
+        };
 
-        // Panel penjelasan edukatif (bawah)
+        panelAksi.Controls.Add(_btnAksiUtama, 0, 0);
+        panelAksi.Controls.Add(btnReset, 1, 0);
+        panelAksi.Controls.Add(_btnLanjut, 0, 1);
+        panelAksi.SetColumnSpan(_btnLanjut, 2);
+
+        kolomKanan.Controls.Add(panelKontrolA, 0, 0);
+        kolomKanan.Controls.Add(panelKontrolB, 0, 1);
+        kolomKanan.Controls.Add(panelAksi, 0, 3);
+
+        areaTengah.Controls.Add(kolomKiri, 0, 0);
+        areaTengah.Controls.Add(kolomKanan, 1, 0);
+
+        // 4. Kotak Umpan Balik Edukatif (Bawah)
         _lblUmpanBalik = new Label
         {
             Font = new Font("Segoe UI", 14),
@@ -180,289 +291,203 @@ public class FormBelajar : Form
             ForeColor = Color.FromArgb(45, 45, 45),
             BorderStyle = BorderStyle.FixedSingle,
             Padding = new Padding(12),
-            Location = new Point(24, 558),
-            Size = new Size(1132, 110)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
 
-        Controls.Add(_lblHeader);
-        Controls.Add(_lblSkor);
-        Controls.Add(btnKembali);
-        Controls.Add(_lblPetunjuk);
-        Controls.Add(_panelA);
-        Controls.Add(_lblOperator);
-        Controls.Add(_panelB);
-        Controls.Add(_panelHasil);
-        Controls.Add(panelKontrolA);
-        Controls.Add(_panelKontrolB);
-        Controls.Add(_btnAksiUtama);
-        Controls.Add(btnReset);
-        Controls.Add(_btnLanjut);
-        Controls.Add(_lblUmpanBalik);
+        root.Controls.Add(barAtas, 0, 0);
+        root.Controls.Add(barPetunjuk, 0, 1);
+        root.Controls.Add(areaTengah, 0, 2);
+        root.Controls.Add(_lblUmpanBalik, 0, 3);
 
-        MuatSoalSekarang(resetLangkah: true);
+        Controls.Add(root);
+
+        // Langganan event dari ManajerSesi (K6)
+        _sesi.SkorBerubah += OnSkorBerubah;
+        _sesi.UmpanBalikDiberikan += OnUmpanBalikDiberikan;
+        _sesi.LevelSelesai += OnLevelSelesai;
+
+        _sesi.MulaiLevel(_level);
+        SinkronkanTampilanSoal();
     }
 
-    private Panel BuatPanelKontrol(string judul, Point lokasi, bool untukBatangA)
+    private TableLayoutPanel BuatPanelKontrol(string judul, PilihanBatang pilihan)
     {
-        var panel = new Panel
+        var panel = new TableLayoutPanel
         {
+            Dock = DockStyle.Fill,
+            ColumnCount = 5,
+            RowCount = 3,
             BackColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle,
-            Location = lokasi,
-            Size = new Size(400, 148)
+            Padding = new Padding(10, 8, 10, 8),
+            Margin = new Padding(0, 0, 0, 10)
+        };
+        panel.Paint += (_, e) =>
+        {
+            using var pena = new Pen(Color.FromArgb(160, 160, 160), 1);
+            e.Graphics.DrawRectangle(pena, 0, 0, panel.Width - 1, panel.Height - 1);
         };
 
-        var lbl = new Label
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+        for (int i = 0; i < 4; i++)
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+
+        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        panel.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+
+        var lblJudul = new Label
         {
             Text = judul,
             Font = new Font("Segoe UI", 14, FontStyle.Bold),
-            AutoSize = true,
-            Location = new Point(12, 8)
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
         };
-        panel.Controls.Add(lbl);
+        panel.Controls.Add(lblJudul, 0, 0);
+        panel.SetColumnSpan(lblJudul, 5);
 
-        int[] faktorIris = { 2, 3, 4 };
-        for (int i = 0; i < faktorIris.Length; i++)
+        var lblIris = new Label
         {
-            int faktor = faktorIris[i];
+            Text = "Iris:",
+            Font = new Font("Segoe UI", 14, FontStyle.Bold),
+            ForeColor = Color.FromArgb(30, 80, 160),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        panel.Controls.Add(lblIris, 0, 1);
+
+        int[] faktor = { 2, 3, 4, 5 };
+        for (int i = 0; i < faktor.Length; i++)
+        {
+            int f = faktor[i];
             var btn = new Button
             {
-                Text = $"Iris x{faktor}",
-                Font = new Font("Segoe UI", 14),
+                Text = $"x{f}",
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
                 BackColor = Color.FromArgb(232, 240, 254),
-                Size = new Size(116, 44),
-                Location = new Point(12 + (i * 126), 44)
+                Dock = DockStyle.Fill,
+                Margin = new Padding(3)
             };
-            btn.Click += (_, _) => LakukanIris(untukBatangA, faktor);
-            panel.Controls.Add(btn);
+            btn.Click += (_, _) =>
+            {
+                _sesi.IrisBatang(pilihan, f);
+                SinkronkanBatang();
+            };
+            panel.Controls.Add(btn, i + 1, 1);
         }
 
-        int[] faktorGabung = { 2, 3, 5 };
-        for (int i = 0; i < faktorGabung.Length; i++)
+        var lblGabung = new Label
         {
-            int faktor = faktorGabung[i];
+            Text = "Gabung:",
+            Font = new Font("Segoe UI", 14, FontStyle.Bold),
+            ForeColor = Color.FromArgb(170, 95, 20),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft
+        };
+        panel.Controls.Add(lblGabung, 0, 2);
+
+        for (int i = 0; i < faktor.Length; i++)
+        {
+            int f = faktor[i];
             var btn = new Button
             {
-                Text = $"Gabung :{faktor}",
-                Font = new Font("Segoe UI", 14),
+                Text = $":{f}",
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
                 BackColor = Color.FromArgb(254, 243, 224),
-                Size = new Size(116, 44),
-                Location = new Point(12 + (i * 126), 94)
+                Dock = DockStyle.Fill,
+                Margin = new Padding(3)
             };
-            btn.Click += (_, _) => LakukanGabung(untukBatangA, faktor);
-            panel.Controls.Add(btn);
+            btn.Click += (_, _) =>
+            {
+                _sesi.GabungBatang(pilihan, f);
+                SinkronkanBatang();
+            };
+            panel.Controls.Add(btn, i + 1, 2);
         }
 
         return panel;
     }
 
-    private void MuatSoalSekarang(bool resetLangkah)
+    private void JawabSoalAktif()
     {
-        SoalSementara soal = _daftarSoal[_indeksSoal];
-        _batangA = new BatangPecahan(soal.PembilangA, soal.PenyebutA);
-        _batangB = _level > 1 ? new BatangPecahan(soal.PembilangB, soal.PenyebutB) : null;
+        if (_sesi.SoalSudahBenar) return;
 
-        if (resetLangkah)
-        {
-            _langkahSoalIni = 0;
-            _soalSudahBenar = false;
-        }
+        _sesi.JawabSoal();
+        SinkronkanBatang();
 
-        _panelA.AturBatang(_batangA);
-        _panelB.AturBatang(_batangB);
-        _panelHasil.AturBatang(null);
-
-        _btnAksiUtama.Enabled = !_soalSudahBenar;
-        _btnLanjut.Enabled = _soalSudahBenar;
-
-        string namaTopik = _level == 1 ? "Penyederhanaan" : (_level == 2 ? "Penjumlahan" : "Pengurangan");
-        _lblHeader.Text = $"Level {_level}: {namaTopik} (Soal {_indeksSoal + 1}/{_daftarSoal.Count})";
-        _lblSkor.Text = $"Skor: {_skor} | Langkah: {_langkahSoalIni}";
-        _lblPetunjuk.Text = soal.Petunjuk;
-
-        TampilkanPesan(
-            "Gunakan tombol Iris atau Gabung di sebelah kanan, lalu tekan tombol aksi untuk memeriksa jawabanmu.",
-            Color.White,
-            Color.FromArgb(45, 45, 45));
+        _btnAksiUtama.Enabled = !_sesi.SoalSudahBenar;
+        _btnLanjut.Enabled = _sesi.SoalSudahBenar;
+        _btnLanjut.Text = _sesi.SoalTerakhir ? "Lihat Hasil Level" : "Soal Berikutnya >>";
     }
 
-    private void LakukanIris(bool untukBatangA, int faktor)
+    private void SinkronkanTampilanSoal()
     {
-        if (_soalSudahBenar) return;
+        SinkronkanBatang();
 
-        BatangPecahan? target = untukBatangA ? _batangA : _batangB;
-        if (target == null) return;
+        _lblHeader.Text = $"Level {_sesi.NomorLevel}: {_sesi.NamaLevel} (Soal {_sesi.NomorSoal}/{_sesi.JumlahSoal})";
+        _lblPetunjuk.Text = _sesi.SoalAktif.Petunjuk;
 
-        if (target.Penyebut * faktor > 24)
-        {
-            TampilkanPesan(
-                $"Potongan batang {(untukBatangA ? "A" : "B")} akan menjadi terlalu kecil ({target.Penyebut * faktor} kotak). Coba tombol Gabung atau Reset Soal.",
-                Color.FromArgb(255, 243, 205),
-                Color.FromArgb(133, 100, 4));
-            return;
-        }
+        _btnAksiUtama.Enabled = !_sesi.SoalSudahBenar;
+        _btnLanjut.Enabled = _sesi.SoalSudahBenar;
+        _btnLanjut.Text = _sesi.SoalTerakhir ? "Lihat Hasil Level" : "Soal Berikutnya >>";
 
-        try
-        {
-            string sebelum = target.ToString();
-            target.Iris(faktor);
-            _langkahSoalIni++;
-            PerbaruiTampilanBatang();
+        string pesanAwal = _modeSulit
+            ? $"Mode Sulit aktif! Selesaikan dalam maksimal {_sesi.SoalAktif.LangkahMinimal} langkah untuk mendapatkan poin penuh (10 poin)."
+            : "Gunakan tombol Iris (x2–x5) atau Gabung (:2–:5) di sebelah kanan, lalu tekan tombol aksi untuk memeriksa jawabanmu.";
 
-            TampilkanPesan(
-                $"Batang {(untukBatangA ? "A" : "B")} diiris x{faktor}: {sebelum} menjadi {target}. Perhatikan bahwa panjang bagian berwarna tetap sama!",
-                Color.FromArgb(232, 244, 253),
-                Color.FromArgb(12, 84, 150));
-        }
-        catch (PecahanTidakValidException ex)
-        {
-            TampilkanPesan(ex.Message, Color.FromArgb(253, 232, 232), Color.FromArgb(155, 28, 28));
-        }
+        TampilkanPesan(pesanAwal, Color.White, Color.FromArgb(45, 45, 45));
     }
 
-    private void LakukanGabung(bool untukBatangA, int pembagi)
+    private void SinkronkanBatang()
     {
-        if (_soalSudahBenar) return;
-
-        BatangPecahan? target = untukBatangA ? _batangA : _batangB;
-        if (target == null) return;
-
-        try
-        {
-            string sebelum = target.ToString();
-            target.Gabung(pembagi);
-            _langkahSoalIni++;
-            PerbaruiTampilanBatang();
-
-            TampilkanPesan(
-                $"Batang {(untukBatangA ? "A" : "B")} digabung :{pembagi}: {sebelum} menjadi {target}. Potongannya lebih besar, tetapi nilainya tetap sama!",
-                Color.FromArgb(232, 244, 253),
-                Color.FromArgb(12, 84, 150));
-        }
-        catch (PecahanTidakValidException)
-        {
-            TampilkanPesan(
-                $"Tidak bisa digabung tiap {pembagi} kotak! Baik pembilang ({target.Pembilang}) maupun penyebut ({target.Penyebut}) harus sama-sama habis dibagi {pembagi}.",
-                Color.FromArgb(253, 232, 232),
-                Color.FromArgb(155, 28, 28));
-        }
+        _panelA.AturBatang(_sesi.BatangA);
+        _panelB.AturBatang(_sesi.BatangB);
+        _panelHasil.AturBatang(_sesi.BatangHasil);
     }
 
-    private void EvaluasiJawaban()
+    private void OnSkorBerubah(object? sender, SkorBerubahEventArgs e)
     {
-        if (_soalSudahBenar) return;
-        SoalSementara soal = _daftarSoal[_indeksSoal];
-
-        if (_level == 1)
-        {
-            BatangPecahan bentukSederhana = _batangA.Sederhanakan();
-            if (_batangA.Penyebut != bentukSederhana.Penyebut)
-            {
-                TampilkanPesan(
-                    $"Pecahan {_batangA} belum paling sederhana! Coba gabungkan lagi kotak pada Batang A supaya tidak bisa dibagi bersama lagi.",
-                    Color.FromArgb(253, 232, 232),
-                    Color.FromArgb(155, 28, 28));
-                return;
-            }
-
-            int poin = _penilai.Nilai(_langkahSoalIni, soal.LangkahMinimal);
-            _skor += poin;
-            _soalSudahBenar = true;
-            _panelHasil.AturBatang(new BatangPecahan(_batangA.Pembilang, _batangA.Penyebut));
-            TampilkanPesan(
-                $"Benar! (+{poin} poin) {soal.PembilangA}/{soal.PenyebutA} paling sederhana adalah {_batangA}. Panjang arsirannya sama persis karena nilainya tidak berubah.",
-                Color.FromArgb(223, 246, 226),
-                Color.FromArgb(21, 87, 36));
-        }
-        else if (_batangB != null)
-        {
-            if (_batangA.Penyebut != _batangB.Penyebut)
-            {
-                TampilkanPesan(
-                    $"Belum bisa dihitung! Ukuran potongan Batang A ({_batangA.Penyebut} bagian) dan Batang B ({_batangB.Penyebut} bagian) belum sama. Iris batang sampai penyebutnya sama dulu.",
-                    Color.FromArgb(253, 232, 232),
-                    Color.FromArgb(155, 28, 28));
-                return;
-            }
-
-            int pembilangHasil = _level == 2
-                ? _batangA.Pembilang + _batangB.Pembilang
-                : _batangA.Pembilang - _batangB.Pembilang;
-
-            var hasil = new BatangPecahan(pembilangHasil, _batangA.Penyebut);
-            BatangPecahan sederhana = hasil.Sederhanakan();
-            int poin = _penilai.Nilai(_langkahSoalIni, soal.LangkahMinimal);
-
-            _skor += poin;
-            _soalSudahBenar = true;
-            _panelHasil.AturBatang(hasil);
-
-            string tanda = _level == 2 ? "+" : "-";
-            string infoSederhana = hasil.Penyebut != sederhana.Penyebut ? $" (bentuk sederhana: {sederhana})" : "";
-            TampilkanPesan(
-                $"Benar! (+{poin} poin) Karena penyebut sudah sama ({_batangA.Penyebut}), kita hitung pembilangnya: {_batangA.Pembilang} {tanda} {_batangB.Pembilang} = {hasil.Pembilang}. Hasilnya {hasil}{infoSederhana}.",
-                Color.FromArgb(223, 246, 226),
-                Color.FromArgb(21, 87, 36));
-        }
-
-        _lblSkor.Text = $"Skor: {_skor} | Langkah: {_langkahSoalIni}";
-        _btnAksiUtama.Enabled = false;
-        _btnLanjut.Enabled = true;
-        _btnLanjut.Text = _indeksSoal == _daftarSoal.Count - 1 ? "Lihat Hasil Level" : "Soal Berikutnya >>";
+        int target = _sesi.SoalAktif.LangkahMinimal;
+        _lblSkor.Text = _modeSulit
+            ? $"Skor: {e.Skor} | Langkah: {e.Langkah} (Target: {target})"
+            : $"Skor: {e.Skor} | Langkah: {e.Langkah}";
     }
 
-    private void LanjutKeSoalBerikutnya()
+    private void OnUmpanBalikDiberikan(object? sender, UmpanBalikEventArgs e)
     {
-        if (_indeksSoal < _daftarSoal.Count - 1)
+        (Color latar, Color teks) = e.Jenis switch
         {
-            _indeksSoal++;
-            MuatSoalSekarang(resetLangkah: true);
-            return;
-        }
+            JenisUmpanBalik.Benar => (Color.FromArgb(223, 246, 226), Color.FromArgb(21, 87, 36)),
+            JenisUmpanBalik.Salah => (Color.FromArgb(253, 232, 232), Color.FromArgb(155, 28, 28)),
+            JenisUmpanBalik.Peringatan => (Color.FromArgb(255, 243, 205), Color.FromArgb(133, 100, 4)),
+            _ => (Color.FromArgb(232, 244, 253), Color.FromArgb(12, 84, 150))
+        };
 
-        int skorMaksimal = _daftarSoal.Count * 10;
-        int bintang = _skor >= skorMaksimal * 0.85 ? 3 : (_skor >= skorMaksimal * 0.6 ? 2 : 1);
-        SimpanProgresTerbaik(_level, _skor, bintang);
+        TampilkanPesan(e.Pesan, latar, teks);
+    }
 
-        string ringkasan = bintang == 3
-            ? "Hebat! Kamu memahami cara menyamakan ukuran potongan dengan sangat efisien."
-            : "Bagus! Terus berlatih agar langkah menyamakan potongan makin cepat dan tepat.";
+    private void OnLevelSelesai(object? sender, LevelSelesaiEventArgs e)
+    {
+        string namaMode = _modeSulit ? "Mode Sulit" : "Mode Mudah";
+        using var dialogHasil = new FormHasilLevel(
+            e.Level,
+            namaMode,
+            e.Skor,
+            e.SkorMaksimal,
+            e.Bintang,
+            e.Ringkasan);
 
-        using var dialogHasil = new FormHasilLevel(_level, _skor, skorMaksimal, bintang, ringkasan);
         dialogHasil.ShowDialog(this);
 
         if (dialogHasil.InginMengulang)
         {
-            _indeksSoal = 0;
-            _skor = 0;
-            MuatSoalSekarang(resetLangkah: true);
+            _sesi.MulaiLevel(_level);
+            SinkronkanTampilanSoal();
         }
         else
         {
             Close();
         }
-    }
-
-    private void SimpanProgresTerbaik(int level, int skorBaru, int bintangBaru)
-    {
-        string kunciSkor = $"level_{level}_skor";
-        string kunciBintang = $"level_{level}_bintang";
-
-        int skorLama = int.TryParse(_penyimpanan.Muat(kunciSkor), out int s) ? s : 0;
-        int bintangLama = int.TryParse(_penyimpanan.Muat(kunciBintang), out int b) ? b : 0;
-
-        if (skorBaru > skorLama)
-            _penyimpanan.Simpan(kunciSkor, skorBaru.ToString());
-
-        if (bintangBaru > bintangLama)
-            _penyimpanan.Simpan(kunciBintang, bintangBaru.ToString());
-    }
-
-    private void PerbaruiTampilanBatang()
-    {
-        _panelA.AturBatang(_batangA);
-        _panelB.AturBatang(_batangB);
-        _lblSkor.Text = $"Skor: {_skor} | Langkah: {_langkahSoalIni}";
     }
 
     private void TampilkanPesan(string teks, Color warnaLatar, Color warnaTeks)
@@ -472,26 +497,11 @@ public class FormBelajar : Form
         _lblUmpanBalik.ForeColor = warnaTeks;
     }
 
-    // TODO: Ganti dengan ManajerSesi & ISumberSoal (30 soal) setelah selesai di src/Logika
-    private static List<SoalSementara> BuatDaftarSoalSementara(int level) => level switch
+    protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        1 => new List<SoalSementara>
-        {
-            new("Sederhanakan pecahan 6/8 hingga menjadi bentuk paling sederhana!", 6, 8, 0, 1, 1),
-            new("Sederhanakan pecahan 4/6 hingga menjadi bentuk paling sederhana!", 4, 6, 0, 1, 1),
-            new("Sederhanakan pecahan 6/9 hingga menjadi bentuk paling sederhana!", 6, 9, 0, 1, 1),
-        },
-        2 => new List<SoalSementara>
-        {
-            new("Samakan potongan 1/2 dan 1/3, lalu tekan Gabungkan (+)!", 1, 2, 1, 3, 2),
-            new("Samakan potongan 1/2 dan 1/4, lalu tekan Gabungkan (+)!", 1, 2, 1, 4, 1),
-            new("Samakan potongan 1/3 dan 1/4, lalu tekan Gabungkan (+)!", 1, 3, 1, 4, 2),
-        },
-        _ => new List<SoalSementara>
-        {
-            new("Samakan potongan 1/2 dan 1/3, lalu tekan Kurangkan (-)!", 1, 2, 1, 3, 2),
-            new("Samakan potongan 3/4 dan 1/2, lalu tekan Kurangkan (-)!", 3, 4, 1, 2, 1),
-            new("Samakan potongan 2/3 dan 1/4, lalu tekan Kurangkan (-)!", 2, 3, 1, 4, 2),
-        }
-    };
+        _sesi.SkorBerubah -= OnSkorBerubah;
+        _sesi.UmpanBalikDiberikan -= OnUmpanBalikDiberikan;
+        _sesi.LevelSelesai -= OnLevelSelesai;
+        base.OnFormClosed(e);
+    }
 }
