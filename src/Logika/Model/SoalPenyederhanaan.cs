@@ -1,44 +1,45 @@
-namespace PecahanApp.Logika.Model;
+using System;
 
-public class SoalPenyederhanaan : SoalPecahan
+namespace PecahanApp.Logika.Model
 {
-    public SoalPenyederhanaan(
-        string id,
-        string petunjuk,
-        int pembilang,
-        int penyebut,
-        int langkahMinimal)
-        : base(id, 1, petunjuk, new BatangPecahan(pembilang, penyebut), null, langkahMinimal)
+    public class SoalPenyederhanaan : SoalPecahan
     {
-    }
-
-    public override HasilEvaluasi Evaluasi(BatangPecahan a, BatangPecahan? b)
-    {
-        ArgumentNullException.ThrowIfNull(a);
-
-        BatangPecahan bentukSederhana = a.Sederhanakan();
-        if (!a.SamaNilaiDengan(BatangA) || a.Penyebut != bentukSederhana.Penyebut)
+        public SoalPenyederhanaan(string id, string petunjuk, int pembilang, int penyebut, int langkahMinimal)
+            : this(id, petunjuk, new BatangPecahan(pembilang, penyebut), langkahMinimal)
         {
-            string pesanSalah = BuatPenjelasan(a, null, bentukSederhana, benar: false);
-            return new HasilEvaluasi(false, pesanSalah, null);
         }
 
-        var hasil = new BatangPecahan(a.Pembilang, a.Penyebut);
-        string pesanBenar = BuatPenjelasan(a, null, hasil, benar: true);
-        return new HasilEvaluasi(true, pesanBenar, hasil);
-    }
-
-    public override string BuatPenjelasan(
-        BatangPecahan a,
-        BatangPecahan? b,
-        BatangPecahan? hasil,
-        bool benar)
-    {
-        if (!benar)
+        public SoalPenyederhanaan(string id, string petunjuk, BatangPecahan batangA, int langkahMinimal)
+            : base(id, 1, petunjuk, batangA, null, langkahMinimal)
         {
-            return $"Pecahan {a} belum paling sederhana! Coba gabungkan lagi kotak pada Batang A supaya pembilang dan penyebut tidak bisa dibagi bersama lagi.";
         }
 
-        return $"{BatangA} paling sederhana adalah {hasil}. Panjang bagian berwarna tetap sama persis karena nilainya tidak berubah.";
+        public override HasilEvaluasi Evaluasi(BatangPecahan batangA, BatangPecahan? batangB = null)
+        {
+            ArgumentNullException.ThrowIfNull(batangA);
+
+            BatangPecahan bentukSederhana = batangA.Sederhanakan();
+            if (batangA.Penyebut != bentukSederhana.Penyebut)
+            {
+                return new HasilEvaluasi(
+                    false,
+                    $"Pecahan {batangA} belum paling sederhana! Coba gabungkan lagi kotak pada Batang A supaya tidak bisa dibagi bersama lagi.",
+                    bentukSederhana);
+            }
+
+            if (!batangA.SamaNilaiDengan(BatangA))
+            {
+                return new HasilEvaluasi(
+                    false,
+                    $"Nilai pecahan {batangA} tidak sama dengan soal awal {BatangA}.",
+                    BatangA.Sederhanakan());
+            }
+
+            var hasil = new BatangPecahan(batangA.Pembilang, batangA.Penyebut);
+            return new HasilEvaluasi(
+                true,
+                $"{BatangA} paling sederhana adalah {hasil}. Panjang arsirannya sama persis karena nilainya tidak berubah.",
+                hasil);
+        }
     }
 }

@@ -1,48 +1,57 @@
-namespace PecahanApp.Logika.Model;
+using System;
 
-public abstract class SoalPecahan
+namespace PecahanApp.Logika.Model
 {
-    public string Id { get; }
-    public int Level { get; }
-    public string Petunjuk { get; }
-    public BatangPecahan BatangA { get; }
-    public BatangPecahan? BatangB { get; }
-    public int LangkahMinimal { get; }
-
-    protected SoalPecahan(
-        string id,
-        int level,
-        string petunjuk,
-        BatangPecahan batangA,
-        BatangPecahan? batangB,
-        int langkahMinimal)
+    public abstract class SoalPecahan
     {
-        if (string.IsNullOrWhiteSpace(id))
-            throw new ArgumentException("Id soal tidak boleh kosong.", nameof(id));
-        if (level < 1)
-            throw new ArgumentOutOfRangeException(nameof(level), "Level minimal 1.");
-        if (string.IsNullOrWhiteSpace(petunjuk))
-            throw new ArgumentException("Petunjuk soal tidak boleh kosong.", nameof(petunjuk));
-        ArgumentNullException.ThrowIfNull(batangA);
-        if (langkahMinimal < 1)
-            throw new ArgumentOutOfRangeException(nameof(langkahMinimal), "Langkah minimal harus lebih dari 0.");
+        public string Id { get; private set; }
+        public int Level { get; private set; }
+        public string Petunjuk { get; private set; }
+        public int LangkahMinimal { get; private set; }
+        public BatangPecahan BatangA { get; private set; }
+        public BatangPecahan? BatangB { get; private set; }
 
-        Id = id;
-        Level = level;
-        Petunjuk = petunjuk;
-        BatangA = batangA;
-        BatangB = batangB;
-        LangkahMinimal = langkahMinimal;
+        protected SoalPecahan(
+            string id,
+            int level,
+            string petunjuk,
+            BatangPecahan batangA,
+            BatangPecahan? batangB,
+            int langkahMinimal)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                throw new ArgumentException("ID soal tidak boleh kosong.", nameof(id));
+            }
+
+            if (level < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(level), "Level minimal 1.");
+            }
+
+            if (string.IsNullOrWhiteSpace(petunjuk))
+            {
+                throw new ArgumentException("Petunjuk soal tidak boleh kosong.", nameof(petunjuk));
+            }
+
+            if (langkahMinimal < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(langkahMinimal), "Langkah minimal tidak boleh negatif.");
+            }
+
+            BatangA = batangA ?? throw new ArgumentNullException(nameof(batangA));
+            BatangB = batangB;
+            Id = id;
+            Level = level;
+            Petunjuk = petunjuk;
+            LangkahMinimal = langkahMinimal;
+        }
+
+        public abstract HasilEvaluasi Evaluasi(BatangPecahan batangA, BatangPecahan? batangB = null);
+
+        public override string ToString()
+        {
+            return $"[{Id}] {Petunjuk}";
+        }
     }
-
-    public abstract HasilEvaluasi Evaluasi(BatangPecahan a, BatangPecahan? b);
-
-    public abstract string BuatPenjelasan(
-        BatangPecahan a,
-        BatangPecahan? b,
-        BatangPecahan? hasil,
-        bool benar);
-
-    public override string ToString()
-        => BatangB is null ? $"[{Id}] {BatangA}" : $"[{Id}] {BatangA} & {BatangB}";
 }

@@ -1,41 +1,33 @@
-namespace PecahanApp.Logika.Model;
+using System;
 
-public class SoalPenjumlahan : SoalPecahan
+namespace PecahanApp.Logika.Model
 {
-    public SoalPenjumlahan(
-        string id,
-        string petunjuk,
-        BatangPecahan batangA,
-        BatangPecahan batangB,
-        int langkahMinimal)
-        : base(id, 2, petunjuk, batangA, batangB ?? throw new ArgumentNullException(nameof(batangB)), langkahMinimal)
+    public class SoalPenjumlahan : SoalPecahan
     {
-    }
+        public SoalPenjumlahan(string id, string petunjuk, BatangPecahan batangA, BatangPecahan batangB, int langkahMinimal)
+            : base(id, 2, petunjuk, batangA, batangB ?? throw new ArgumentNullException(nameof(batangB)), langkahMinimal)
+        {
+        }
 
-    public override HasilEvaluasi Evaluasi(BatangPecahan a, BatangPecahan? b)
-    {
-        ArgumentNullException.ThrowIfNull(a);
-        ArgumentNullException.ThrowIfNull(b);
+        public override HasilEvaluasi Evaluasi(BatangPecahan batangA, BatangPecahan? batangB = null)
+        {
+            ArgumentNullException.ThrowIfNull(batangA);
+            ArgumentNullException.ThrowIfNull(batangB);
 
-        if (a.Penyebut != b.Penyebut)
-            throw new PotonganBelumSamaException(a.Penyebut, b.Penyebut);
+            if (batangA.Penyebut != batangB.Penyebut)
+            {
+                throw new PotonganBelumSamaException(
+                    $"Belum bisa dihitung! Ukuran potongan Batang A ({batangA.Penyebut} bagian) dan Batang B ({batangB.Penyebut} bagian) belum sama. Iris batang sampai penyebutnya sama dulu.");
+            }
 
-        var hasil = new BatangPecahan(a.Pembilang + b.Pembilang, a.Penyebut);
-        string pesan = BuatPenjelasan(a, b, hasil, benar: true);
-        return new HasilEvaluasi(true, pesan, hasil);
-    }
+            var hasil = new BatangPecahan(batangA.Pembilang + batangB.Pembilang, batangA.Penyebut);
+            BatangPecahan sederhana = hasil.Sederhanakan();
+            string infoSederhana = hasil.Penyebut != sederhana.Penyebut ? $" (bentuk sederhana: {sederhana})" : "";
 
-    public override string BuatPenjelasan(
-        BatangPecahan a,
-        BatangPecahan? b,
-        BatangPecahan? hasil,
-        bool benar)
-    {
-        if (!benar || b is null || hasil is null)
-            return "Samakan dulu ukuran potongan (penyebut) Batang A dan Batang B sebelum menjumlahkan.";
-
-        BatangPecahan sederhana = hasil.Sederhanakan();
-        string infoSederhana = hasil.Penyebut != sederhana.Penyebut ? $" (bentuk sederhana: {sederhana})" : "";
-        return $"Penyebut sudah sama ({a.Penyebut}), maka {a.Pembilang} + {b.Pembilang} = {hasil.Pembilang}. Hasilnya {hasil}{infoSederhana}.";
+            return new HasilEvaluasi(
+                true,
+                $"Karena penyebut sudah sama ({batangA.Penyebut}), kita hitung pembilangnya: {batangA.Pembilang} + {batangB.Pembilang} = {hasil.Pembilang}. Hasilnya {hasil}{infoSederhana}.",
+                hasil);
+        }
     }
 }
