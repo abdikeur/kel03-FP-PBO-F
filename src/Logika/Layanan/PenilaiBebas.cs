@@ -1,4 +1,4 @@
-namespace Logika.layanan;
+namespace Logika.Layanan;
 
 public class PenilaiBebas : IPenilaiLangkah
 {
