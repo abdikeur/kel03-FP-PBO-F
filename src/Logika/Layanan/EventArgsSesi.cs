@@ -15,8 +15,12 @@ public sealed class SkorBerubahEventArgs : EventArgs
 
     public SkorBerubahEventArgs(int skor, int langkah)
     {
-        if (skor < 0) throw new ArgumentOutOfRangeException(nameof(skor));
-        if (langkah < 0) throw new ArgumentOutOfRangeException(nameof(langkah));
+        if (skor < 0) {
+            throw new ArgumentOutOfRangeException(nameof(skor));
+        }
+        if (langkah < 0) {
+            throw new ArgumentOutOfRangeException(nameof(langkah));
+        }
         Skor = skor;
         Langkah = langkah;
     }

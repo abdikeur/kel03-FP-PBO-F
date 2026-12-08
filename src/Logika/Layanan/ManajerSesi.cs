@@ -121,7 +121,7 @@ public HasilEvaluasi JawabSoal()
         HasilEvaluasi hasil;
         try
         {
-            hasil = soal.Evaluasi(a, _batangB); // polimorfisme: tipe aslinya baru diketahui saat program jalan (K3)
+            hasil = soal.Evaluasi(a, _batangB); 
         }
         catch (PotonganBelumSamaException ex)
         {
@@ -134,7 +134,7 @@ public HasilEvaluasi JawabSoal()
             return hasil;
         }
 
-        int poin = _penilai.Nilai(Langkah, soal.LangkahMinimal); // Strategy: cara menilai bisa ditukar
+        int poin = _penilai.Nilai(Langkah, soal.LangkahMinimal);
         Skor += poin;
         SoalSudahBenar = true;
         BatangHasil = hasil.JawabanBenar;

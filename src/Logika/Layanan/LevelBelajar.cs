@@ -15,8 +15,9 @@ public class LevelBelajar
 
     public LevelBelajar(int nomor, string nama, IEnumerable<SoalPecahan> soal)
     {
-        if (nomor < 1)
+        if (nomor < 1){
             throw new ArgumentOutOfRangeException(nameof(nomor), "Nomor level mulai dari 1.");
+        }
         if (string.IsNullOrWhiteSpace(nama))
             throw new ArgumentException("Nama level tidak boleh kosong.", nameof(nama));
         ArgumentNullException.ThrowIfNull(soal);

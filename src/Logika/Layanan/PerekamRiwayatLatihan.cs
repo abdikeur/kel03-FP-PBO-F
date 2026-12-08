@@ -5,6 +5,7 @@ public sealed class PerekamRiwayatLatihan : IDisposable
     private readonly TextWriter _tulis;
     private bool _sudahDitutup;
 
+
     public PerekamRiwayatLatihan(TextWriter penulis)
     {
         ArgumentNullException.ThrowIfNull(penulis);
