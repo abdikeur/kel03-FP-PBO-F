@@ -5,7 +5,7 @@
 
 ## Tautan
 
-- Paket rilis (GitHub Releases, zip yang dapat langsung dijalankan): TULIS_DI_SINI
+- Paket rilis (GitHub Releases, zip yang dapat langsung dijalankan): `https://drive.google.com/drive/folders/1YDzFteGn4iFLCn7nzqK84Z4yryfH6OIi?usp=sharing`
 
 ## Kelompok
 
@@ -18,14 +18,14 @@
 ## Ide dan pembeda
 
 - Ide dalam satu kalimat: Visualisasi batang untuk menggambarkan penjumlahan dan pengurangan pecahan serta penyederhanaan pecahan
-- Apa yang membuatnya berbeda dari aplikasi serupa lain: TULIS_DI_SINI
+- Apa yang membuatnya berbeda dari aplikasi serupa lain: Menggunakan batang untuk visualisasi pecahan sehingga mudah dimengerti anak SD
 
 ## Untuk guru
 
 - Mata pelajaran dan jenjang: Matematika Kelas 5
 - Tujuan belajar: Membantu anak kelas 4-6 SD belajar cara menjumlah, mengurangi, dan menyederhanakan pecahan menjadi lebih kecil dengan visualisasi berbentuk batang untuk mempermudah pemahaman
 - Cakupan materi (dan sumber rujukannya): Penjumlahan, pengurangan, dan penyederhanaan pecahan
-- Cara menjalankan dan memakai: TULIS_DI_SINI
+- Cara menjalankan dan memakai: Download `FractionalCalculation_Release.zip` lalu extract zip dan jalankan `Aplikasi.exe`
 
 ## Rancangan
 
@@ -38,20 +38,26 @@ yang cocok dengan kode.
 classDiagram
 direction TB
 
-
 class ManajerSesi {
     -ISumberSoal _sumber
     -IPenilaiLangkah _penilai
-    -IPenyimpananProgres _simpan
+    -IPenyimpanan _penyimpanan
+    -PerekamRiwayatLatihan? _perekam
     +SoalPecahan SoalAktif
+    +BatangPecahan? BatangA
+    +BatangPecahan? BatangB
+    +BatangPecahan? BatangHasil
     +int Skor
+    +int Langkah
+    +bool SoalSudahBenar
     +event SkorBerubah
     +event LevelSelesai
     +event UmpanBalikDiberikan
-    +ManajerSesi(ISumberSoal s, IPenilaiLangkah p, IPenyimpananProgres sp)
+    +ManajerSesi(ISumberSoal sumber, IPenilaiLangkah penilai, IPenyimpanan penyimpanan, PerekamRiwayatLatihan? perekam)
     +MulaiLevel(int nomor) void
-    +IrisBatang(string batang, int faktor) void
-    +GabungBatang(string batang, int faktor) void
+    +IrisBatang(PilihanBatang pilihan, int faktor) void
+    +GabungBatang(PilihanBatang pilihan, int pembagi) void
+    +ResetSoal() void
     +JawabSoal() HasilEvaluasi
     +SoalBerikutnya() void
 }
@@ -61,6 +67,7 @@ class LevelBelajar {
     +string Nama
     +IReadOnlyList~SoalPecahan~ DaftarSoal
     +int JumlahSoal
+    +int SkorMaksimal
 }
 
 class SoalPecahan {
@@ -68,44 +75,42 @@ class SoalPecahan {
     +string Id
     +int Level
     +string Petunjuk
+    +int LangkahMinimal
     +BatangPecahan BatangA
-    #SoalPecahan(string id, int level, BatangPecahan a)
-    +Evaluasi(BatangPecahan jawaban) HasilEvaluasi
-    +BuatPenjelasan(bool benar) string
-    +Nilai(BatangPecahan jawaban, IPenilaiLangkah penilai, int langkah) HasilEvaluasi
+    +BatangPecahan? BatangB
+    #SoalPecahan(string id, int level, string petunjuk, BatangPecahan batangA, BatangPecahan? batangB, int langkahMinimal)
+    +Evaluasi(BatangPecahan batangA, BatangPecahan? batangB)* HasilEvaluasi
     +ToString() string
 }
 
 class SoalPenyederhanaan {
-    +Evaluasi(BatangPecahan jawaban) HasilEvaluasi
-    +BuatPenjelasan(bool benar) string
+    +Evaluasi(BatangPecahan batangA, BatangPecahan? batangB) HasilEvaluasi
 }
 
 class SoalPenjumlahan {
-    +BatangPecahan BatangB
-    +Evaluasi(BatangPecahan jawaban) HasilEvaluasi
-    +BuatPenjelasan(bool benar) string
+    +Evaluasi(BatangPecahan batangA, BatangPecahan? batangB) HasilEvaluasi
 }
 
 class SoalPengurangan {
-    +BatangPecahan BatangB
-    +Evaluasi(BatangPecahan jawaban) HasilEvaluasi
-    +BuatPenjelasan(bool benar) string
+    +Evaluasi(BatangPecahan batangA, BatangPecahan? batangB) HasilEvaluasi
 }
 
 class BatangPecahan {
     +int Pembilang
     +int Penyebut
-    +string LabelWarna
-    +BatangPecahan(int p, int q)
-    +BatangPecahan(int p, int q, string warna)
-    +Iris(string faktor) void
-    +Gabung(int faktor) void
-    +BisaDigabung(int faktor) bool
-    +SudahSederhana() bool
+    +BatangPecahan(int pembilang, int penyebut)
+    +Iris(int faktor) void
+    +Gabung(int pembagi) void
+    +Sederhanakan() BatangPecahan
+    +SamaNilaiDengan(BatangPecahan lain) bool
     +ToString() string
 }
 
+class HasilEvaluasi {
+    +bool Benar
+    +string PesanUmpanBalik
+    +BatangPecahan? JawabanBenar
+}
 
 class ISumberSoal {
     <<interface>>
@@ -117,9 +122,15 @@ class IPenilaiLangkah {
     +Nilai(int langkahDipakai, int langkahMinimal) int
 }
 
+class IPenyimpanan {
+    <<interface>>
+    +Muat(string kunci) string?
+    +Simpan(string kunci, string nilai) void
+}
+
 class IPenyimpananProgres {
     <<interface>>
-    +Simpan(ProgresPemain p) void
+    +Simpan(ProgresPemain progres) void
     +Muat() ProgresPemain
 }
 
@@ -127,105 +138,85 @@ class IDisposable {
     <<interface>>
 }
 
-
-class SumberSoalJson
 class SumberSoalBawaan
-
 class PenilaiBebas
 class PenilaiLangkahMinimal
-
+class PenyimpananBerkas
+class PenyimpananBerprefiks
 class PenyimpananJson
 class PenyimpananMemori
-
 
 class ProgresPemain {
     +IReadOnlyDictionary~int,int~ BintangPerLevel
     +int SkorTertinggi
+    +CatatHasil(int level, int bintang, int skor) void
 }
 
 class PerekamRiwayatLatihan {
-    -StreamWriter _tulis
+    -TextWriter _tulis
     +Catat(string baris) void
     +Dispose() void
 }
 
-
-class HasilEvaluasi {
-    +bool Benar
-    +string Pesan
-    +int Poin
-}
-
-
 class Exception
-
 class PotonganBelumSamaException
 class PecahanTidakValidException
 class PenyederhanaanTidakMungkinException
 
+SoalPenyederhanaan --|> SoalPecahan : is-a
+SoalPenjumlahan --|> SoalPecahan : is-a
+SoalPengurangan --|> SoalPecahan : is-a
 
-ManajerSesi "1" *-- "0..*" LevelBelajar : memiliki
-LevelBelajar "1" *-- "10" SoalPecahan : memiliki
+PotonganBelumSamaException --|> Exception : is-a
+PecahanTidakValidException --|> Exception : is-a
+PenyederhanaanTidakMungkinException --|> Exception : is-a
 
-SoalPecahan "1" *-- "1..2" BatangPecahan : memiliki
+SumberSoalBawaan ..|> ISumberSoal : is-a
+PenilaiBebas ..|> IPenilaiLangkah : is-a
+PenilaiLangkahMinimal ..|> IPenilaiLangkah : is-a
+PenyimpananBerkas ..|> IPenyimpanan : is-a
+PenyimpananBerprefiks ..|> IPenyimpanan : is-a
+PenyimpananJson ..|> IPenyimpananProgres : is-a
+PenyimpananMemori ..|> IPenyimpananProgres : is-a
+PerekamRiwayatLatihan ..|> IDisposable : is-a
 
-ManajerSesi ..> HasilEvaluasi : menerima
-SoalPecahan ..> HasilEvaluasi : mengembalikan
+LevelBelajar "1" *-- "1..*" SoalPecahan : has-a
+SoalPecahan "1" *-- "1..2" BatangPecahan : has-a
+ManajerSesi "1" *-- "0..2" BatangPecahan : has-a
 
+ManajerSesi "1" o-- "0..1" LevelBelajar : has-a
+ManajerSesi "1" o-- "1" ISumberSoal : has-a
+ManajerSesi "1" o-- "1" IPenilaiLangkah : has-a
+ManajerSesi "1" o-- "1" IPenyimpanan : has-a
+ManajerSesi "1" o-- "0..1" PerekamRiwayatLatihan : has-a
+PenyimpananBerprefiks "1" o-- "1" IPenyimpanan : has-a
 
-SoalPenyederhanaan --|> SoalPecahan
-SoalPenjumlahan --|> SoalPecahan
-SoalPengurangan --|> SoalPecahan
+SoalPecahan ..> HasilEvaluasi : returns
+ManajerSesi ..> HasilEvaluasi : receives
+IPenyimpananProgres ..> ProgresPemain : saves/loads
 
-
-SumberSoalJson ..|> ISumberSoal
-SumberSoalBawaan ..|> ISumberSoal
-
-PenilaiBebas ..|> IPenilaiLangkah
-PenilaiLangkahMinimal ..|> IPenilaiLangkah
-
-PenyimpananJson ..|> IPenyimpananProgres
-PenyimpananMemori ..|> IPenyimpananProgres
-
-PerekamRiwayatLatihan ..|> IDisposable
-
-ManajerSesi ..> ISumberSoal : DI
-ManajerSesi ..> IPenilaiLangkah : DI
-ManajerSesi ..> IPenyimpananProgres : DI
-
-ManajerSesi ..> ProgresPemain : simpan/muat
-ManajerSesi ..> PerekamRiwayatLatihan : using
-
-
-PotonganBelumSamaException --|> Exception
-PecahanTidakValidException --|> Exception
-PenyederhanaanTidakMungkinException --|> Exception
-
-SoalPenjumlahan ..> PotonganBelumSamaException : throw
-SoalPengurangan ..> PotonganBelumSamaException : throw
-
-BatangPecahan ..> PecahanTidakValidException : throw
-BatangPecahan ..> PenyederhanaanTidakMungkinException : throw
-
+SoalPenjumlahan ..> PotonganBelumSamaException : throws
+SoalPengurangan ..> PotonganBelumSamaException : throws
+SoalPengurangan ..> PecahanTidakValidException : throws
+BatangPecahan ..> PecahanTidakValidException : throws
 ```
 
 
-TULIS_DI_SINI
 
 ## Cara menjalankan (untuk pengembang)
 
 ```bash
-dotnet run --project src/Aplikasi     # menjalankan aplikasi
+dotnet run --project src/Aplikasi/Aplikasi.csproj
 ```
 
 ## Membuat paket rilis
 
 ```bash
-dotnet publish src/Aplikasi -c Release -r win-x64 --self-contained true -o terbit
+dotnet publish src/Aplikasi/Aplikasi.csproj -c Release -r win-x64 --self-contained false -o ./release
+Remove-Item ./release/*.pdb
+Compress-Archive -Path ./release/* -DestinationPath ./FractionalCalculation-Release.zip -Force
 ```
 
-Kompres folder `terbit` menjadi zip, lalu unggah ke GitHub Releases di repo ini (tab Releases > Draft a new release).
-Salin tautannya ke bagian **Tautan** di atas. Uji paket itu di komputer lain sebelum pos berikutnya.
 
 ## Status persyaratan
 
@@ -233,11 +224,11 @@ Isi dengan `selesai`, `sebagian`, atau `belum`.
 
 | ID | Persyaratan | Status | Catatan |
 |---|---|---|---|
-| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | TULIS_DI_SINI | |
-| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | TULIS_DI_SINI | |
-| K6 | Event | TULIS_DI_SINI | |
-| K7 | Logika murni | TULIS_DI_SINI | |
+| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | Selesai | Aplikasi berjalan, progres disimpan ke `progres.json` melalui PenyimpananBerkas|
+| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | Selesai | SoalPenjumlahan mewarisi abstract class SoalPecahan (override Evaluasi), IPenilaiLangkah disuntik ke ManajerSesi |
+| K6 | Event | Selesai | ManajerSesi memicu event SkorBerubah yang dilanggani oleh FormBelajar untuk memperbarui skor otomatis |
+| K7 | Logika murni | Selesai | Logika berdiri sendiri tanpa ketergantungan pada `System.Windows.Forms` |
 
 ## Yang belum selesai
 
-TULIS_DI_SINI (tulis "tidak ada" bila semuanya selesai)
+Tidak ada
