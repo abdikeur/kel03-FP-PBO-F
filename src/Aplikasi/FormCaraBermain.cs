@@ -55,8 +55,8 @@ public class FormCaraBermain : Form
                 "   - Level 1: Penyederhanaan pecahan.\r\n" +
                 "   - Level 2: Penjumlahan pecahan berbeda penyebut.\r\n" +
                 "   - Level 3: Pengurangan pecahan berbeda penyebut.\r\n\r\n" +
-                "3. Gunakan tombol IRIS (x2, x3, x4, x5) untuk memotong kotak tanpa mengubah panjang warna.\r\n\r\n" +
-                "4. Gunakan tombol GABUNG (:2, :3, :4, :5) untuk menyatukan kotak agar pecahan lebih sederhana.\r\n\r\n" +
+                "3. Gunakan tombol IRIS (x2, x3, x4, x5) untuk memecah kotak menjadi lebih kecil (nilai penyebut dikali, panjang warna tetap sama).\r\n\r\n" +
+                "4. Gunakan tombol GABUNG (:2, :3, :4, :5) untuk menyatukan kotak agar pecahan lebih sederhana (nilai penyebut dibagi).\r\n\r\n" +
                 "5. Pada Level 2 dan 3, samakan dulu penyebut Batang A dan Batang B sebelum menekan tombol aksi."
         };
 

@@ -416,6 +416,9 @@ public class FormBelajar : Form
         SinkronkanBatang();
 
         _btnAksiUtama.Enabled = !_sesi.SoalSudahBenar;
+        _btnAksiUtama.BackColor = _sesi.SoalSudahBenar
+            ? Color.FromArgb(165, 165, 165)
+            : Color.FromArgb(230, 88, 46);
         _btnLanjut.Enabled = _sesi.SoalSudahBenar;
         _btnLanjut.Text = _sesi.SoalTerakhir ? "Lihat Hasil Level" : "Soal Berikutnya >>";
     }
@@ -428,6 +431,9 @@ public class FormBelajar : Form
         _lblPetunjuk.Text = _sesi.SoalAktif.Petunjuk;
 
         _btnAksiUtama.Enabled = !_sesi.SoalSudahBenar;
+        _btnAksiUtama.BackColor = _sesi.SoalSudahBenar
+            ? Color.FromArgb(165, 165, 165)
+            : Color.FromArgb(230, 88, 46);
         _btnLanjut.Enabled = _sesi.SoalSudahBenar;
         _btnLanjut.Text = _sesi.SoalTerakhir ? "Lihat Hasil Level" : "Soal Berikutnya >>";
 
