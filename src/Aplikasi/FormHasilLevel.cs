@@ -74,6 +74,11 @@ public class FormHasilLevel : Form
             TextAlign = ContentAlignment.MiddleCenter
         };
 
+        if(bintang < 3)
+        {
+            lblRingkasan.Text = $"{ringkasan}\n\nSaran: Coba ulangi level ini untuk meraih 3 bintang penuh!";
+        }
+
         var barTombol = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
