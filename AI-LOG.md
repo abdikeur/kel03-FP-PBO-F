@@ -5,7 +5,11 @@ diubah dari hasil AI. Tulis "tidak memakai AI" bila memang tidak. Log yang jujur
 
 ## Anggota 1 (akun GitHub: tianucong)
 
-TULIS_DI_SINI
+- Menggunakan AI untuk membantu mengisi struktur kode di src/Layanan
+- Menggunakan AI untuk memahami konsep PBO dalam source code kode proyek
+- Menggunakan AI untuk melakukan debug terhadap kode yang muncul
+- Menggunakan AI untuk menyusun diagram mermaid, proposal, dan laporan
+- Menggunakan AI untuk membantu test code dan proyek
 
 ## Anggota 2 (akun GitHub: M4RUT1)
 
